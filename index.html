@@ -1,0 +1,259 @@
+﻿<!doctype html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de Costos sin IGV</title>
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen bg-[#f6f7f3] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+  <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+    <header class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800 dark:border-blue-900/70 dark:bg-blue-950 dark:text-blue-200">
+          <i class="ph ph-calculator text-lg"></i>
+          Costos reales
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-normal text-slate-950 dark:text-white sm:text-4xl">Calculadora de Costos sin IGV</h1>
+        <p class="mt-2 max-w-2xl text-base font-medium text-slate-600 dark:text-slate-300">Evita doble IGV y registra el precio correcto en el sistema</p>
+      </div>
+
+      <button id="themeToggle" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800" title="Cambiar modo">
+        <i id="themeIcon" class="ph ph-moon text-xl"></i>
+        <span id="themeLabel">Modo oscuro</span>
+      </button>
+    </header>
+
+    <main class="grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(330px,0.92fr)] lg:items-start">
+      <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <form id="calculatorForm" class="space-y-5">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-950 dark:text-white">Datos de factura</h2>
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Ingresa los valores tal como aparecen en el comprobante.</p>
+            </div>
+            <span class="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">IGV 18%</span>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <label>
+              <span class="field-label">Nombre del producto</span>
+              <input id="productName" class="field" type="text" autocomplete="off" placeholder="Fertilizante X">
+            </label>
+
+            <label>
+              <span class="field-label">Cantidad fÃ­sica comprada <span class="mini-badge bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200">Requerido</span></span>
+              <input id="quantity" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="10">
+            </label>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-3">
+            <label>
+              <span class="field-label">Impuesto</span>
+              <select id="taxType" class="field">
+                <option value="taxed">Gravado 18% IGV</option>
+                <option value="exempt">Exonerado 0%</option>
+              </select>
+            </label>
+
+            <label>
+              <span class="field-label">Moneda</span>
+              <select id="currency" class="field">
+                <option value="PEN">Soles PEN</option>
+                <option value="USD">DÃ³lares USD</option>
+              </select>
+            </label>
+
+            <label id="exchangeRateGroup" class="hidden">
+              <span class="field-label">Tipo de cambio <span class="mini-badge bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-200">USD</span></span>
+              <input id="exchangeRate" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="3.80">
+            </label>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <label>
+              <span class="field-label">Tipo de cÃ¡lculo</span>
+              <select id="calcType" class="field">
+                <option value="unitGross">Desde precio unitario con IGV</option>
+                <option value="totalGross">Desde total de lÃ­nea con IGV</option>
+                <option value="subtotalNet">Desde subtotal sin IGV</option>
+              </select>
+            </label>
+
+            <label>
+              <span class="field-label">ConversiÃ³n</span>
+              <select id="conversionType" class="field">
+                <option value="normal">ConversiÃ³n normal, sin fraccionamiento</option>
+                <option value="fraction">ConversiÃ³n de unidad / fraccionamiento</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-3">
+            <label>
+              <span class="field-label">Precio unitario de factura <span id="unitPriceBadge" class="mini-badge bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200">Usado</span></span>
+              <input id="unitPrice" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="118.00">
+            </label>
+
+            <label>
+              <span class="field-label">Total de lÃ­nea de factura <span id="lineTotalBadge" class="mini-badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Opcional</span></span>
+              <input id="lineTotal" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="1180.00">
+            </label>
+
+            <label>
+              <span class="field-label">Subtotal sin IGV <span id="subtotalBadge" class="mini-badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Opcional</span></span>
+              <input id="subtotalNet" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="1000.00">
+            </label>
+          </div>
+
+          <div id="conversionFields" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+            <div class="grid gap-4 md:grid-cols-3">
+              <label>
+                <span class="field-label">Unidad mayor</span>
+                <input id="majorUnit" class="field" type="text" autocomplete="off" placeholder="saco">
+              </label>
+
+              <label>
+                <span class="field-label">Unidad menor</span>
+                <input id="minorUnit" class="field" type="text" autocomplete="off" placeholder="kilo">
+              </label>
+
+              <label>
+                <span class="field-label">Factor de conversiÃ³n <span class="mini-badge bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Requerido</span></span>
+                <input id="conversionFactor" class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="25">
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-slate-800 sm:flex-row">
+            <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200 dark:bg-blue-600 dark:hover:bg-blue-500 dark:focus:ring-blue-900">
+              <i class="ph ph-equals text-xl"></i>
+              Calcular
+            </button>
+            <button id="clearFormButton" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
+              <i class="ph ph-eraser text-xl"></i>
+              Limpiar formulario
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <aside id="resultsCard" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"></aside>
+    </main>
+
+    <section class="mt-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-950 dark:text-white">Historial</h2>
+          <p id="historyCount" class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">0 registros</p>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
+          <button id="exportCsvButton" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900">
+            <i class="ph ph-file-csv text-xl"></i>
+            Exportar CSV
+          </button>
+          <button id="exportJsonButton" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-extrabold text-blue-800 transition hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900">
+            <i class="ph ph-download-simple text-xl"></i>
+            Exportar respaldo JSON
+          </button>
+          <button id="importJsonButton" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
+            <i class="ph ph-upload-simple text-xl"></i>
+            Importar historial
+          </button>
+          <input id="importJsonInput" class="hidden" type="file" accept=".json,application/json">
+          <button id="clearHistoryButton" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-800 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900">
+            <i class="ph ph-trash text-xl"></i>
+            Limpiar historial
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-3 md:grid-cols-5">
+        <label class="md:col-span-2">
+          <span class="field-label">Buscador</span>
+          <div class="relative">
+            <i class="ph ph-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-slate-400"></i>
+            <input id="searchHistory" class="field pl-10" type="search" autocomplete="off" placeholder="Producto, moneda, unidad">
+          </div>
+        </label>
+
+        <label>
+          <span class="field-label">Producto</span>
+          <select id="productFilter" class="field">
+            <option value="all">Todos</option>
+          </select>
+        </label>
+
+        <label>
+          <span class="field-label">Moneda</span>
+          <select id="currencyFilter" class="field">
+            <option value="all">Todas</option>
+            <option value="PEN">PEN</option>
+            <option value="USD">USD</option>
+          </select>
+        </label>
+
+        <label>
+          <span class="field-label">ConversiÃ³n</span>
+          <select id="conversionFilter" class="field">
+            <option value="all">Todas</option>
+            <option value="normal">Solo IGV</option>
+            <option value="fraction">Unidad</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="mt-3 grid gap-3 md:grid-cols-5">
+        <label class="md:col-start-5">
+          <span class="field-label">Impuesto</span>
+          <select id="taxFilter" class="field">
+            <option value="all">Todos</option>
+            <option value="taxed">Gravado</option>
+            <option value="exempt">Exonerado</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-scroll mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+        <table class="min-w-[1040px] w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+          <thead class="bg-slate-50 text-xs font-extrabold uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+            <tr>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-4 py-3">Producto</th>
+              <th class="px-4 py-3">Badges</th>
+              <th class="px-4 py-3">Cantidades</th>
+              <th class="px-4 py-3">Subtotal / IGV / Total</th>
+              <th class="px-4 py-3">Costo unitario</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="historyRows" class="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
+
